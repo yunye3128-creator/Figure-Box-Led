@@ -30,10 +30,6 @@
 | :---: | :---: | :---: |
 | <img src="docs/images/product.jpg" width="230"> | <img src="docs/images/detail.jpg" width="330"> | <img src="docs/images/ui.jpg" width="190"> |
 
-| 装配零件：打印件、ESP32-C3 SuperMini、灯带、电机与驱动板 |
-| :---: |
-| <img src="docs/images/assembly.jpg" width="640"> |
-
 > 图片取自演示视频的封面与截图，作者 B 站 **@Y叶筠Y**。
 
 ---
