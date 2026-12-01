@@ -109,4 +109,5 @@ clang-format -i lib/BoxLedCore/src/*.cpp lib/BoxLedCore/include/*.h src/main.cpp
 
 **电机一转就重启**
 
-- 电机启动电流拉低 5 V 母线，主控复位；给电机端加电容、单独供电或提高电源功率。
+- 电机启动电流拉低供电母线（12 V 或降压后的 5 V），主控复位；给电机端加电容、
+  单独供电或提高电源功率。
