@@ -13,13 +13,14 @@
 基于 **ESP32-C3** 的旋转底座手办展示盒：双色温主灯为手办补光，底部 WS2812 灯带做
 氛围效果，底座约 **3 转/分钟**低速旋转。外壳为 3D 打印件，正面是**侧滑亚克力门**，
 取放手办不用拆壳。设备自带 OLED 菜单与三键操作，同时提供**内置网页**与
-**微信小程序（uni-app）**两种无线控制方式 —— 手机浏览器打开就能用，不需要装 App。
+**安卓 App（展示盒控制器，14 MB）**两种无线控制方式 —— 浏览器打开就能用，也可以装
+App 用起来更顺手。
 
 🎬 **演示视频**：[让手办"活"起来：我做了一个会转的智能展示盒（3D打印版）](https://www.bilibili.com/video/BV1QnE16cE2G)
 （B 站，3 分 13 秒，UP：Y叶筠Y）
 
-> 当前版本 **v2.0.0**。相比 v1.x，新增旋转底座控制、47 颗灯珠灯带与小程序客户端；
-> 移除了 BLE 配网，改为 AP 热点配网 + 网页／小程序直连。
+> 当前版本 **v2.0.0**。相比 v1.x，新增旋转底座控制、47 颗灯珠灯带与手机客户端；
+> **BLE 配网在开发中遇到问题，本期没有启用**（先用 AP 热点配网兜底，后续版本会补回来）。
 >
 > 这一版由上一代**雪弗板手工版**迭代而来：改用 SolidWorks 建模 + 3D 打印，精度、
 > 强度和装配一致性都更好，也才有可能做出侧滑门这种结构。
@@ -46,8 +47,9 @@
   不用拆壳；内部空间约 100×100×110 mm。
 - **内置网页控制**：设备联网后访问 `http://<设备IP>/`，含 SSE 实时状态、4 组场景
   保存／应用、手动像素调试页与 OTA 升级页。
-- **微信小程序控制**：`mini-program/` 内含 uni-app（Vue 3）源码，输入设备 IP 后即可
-  控制补光、氛围灯、效果与旋转方向，与网页共用同一套 HTTP 接口。
+- **安卓 App 控制**：`展示盒控制器` APK（14 MB，uni-app 打包）输入设备 IP 即可控制
+  补光、氛围灯、效果与旋转方向，和网页共用同一套 HTTP 接口。微信小程序源码也留在
+  `mini-program/`，但因未完成微信认证，正式版已不可用。
 - **板载本地控制**：128×32 OLED + 左／右／确认三键菜单，可调补光、氛围灯、旋转方向、
   息屏时间、场景预设、重新配网，并显示 IP。
 - **状态持久化**：灯光、效果、息屏、场景参数写入 NVS，断电重启后恢复；变更后 5 s
@@ -102,7 +104,7 @@ pio device monitor                        # 串口日志 115200
 2. 浏览器通常自动跳转配网页，未跳转则访问 `192.168.4.1`；
 3. 选择或输入 2.4 GHz WiFi 名称与密码，保存后设备重启并连接。
 
-连接成功后 OLED 与网页都会显示设备 IP，记下它，小程序和浏览器都用这个地址。
+连接成功后 OLED 与网页都会显示设备 IP，记下它，App 和浏览器都用这个地址。
 
 ### 用网页控制
 
@@ -114,22 +116,25 @@ pio device monitor                        # 串口日志 115200
 | 手动像素 | `/manual` | 逐颗调色，用于校准灯序与排查坏点 |
 | OTA 升级 | `/update` | 上传 `firmware.bin` |
 
-### 用小程序控制
+### 用安卓 App 控制
 
-小程序源码在 [mini-program/](mini-program/)，构建步骤见
-[docs/mini-program.md](docs/mini-program.md)：
+`展示盒控制器` 是打包好的 Android 安装包（v1.0.0，约 14 MB），不需要微信认证，装上
+就能用。安装包作为 Release 附件发布，不进 Git 仓库：
 
-```bash
-cd mini-program
-npm install
-npm run dev:mp-weixin      # 用微信开发者工具打开 dist/dev/mp-weixin
-```
+1. 打开 [Releases](https://github.com/yunye3128-creator/Figure-Box-Led/releases)，在
+   v2.0.0 的 Assets 里下载 `showbox-control-v1.0.0.apk`；
+2. 手机允许「安装未知来源应用」后安装；
+3. 手机连上与设备同一 WiFi，打开 App，输入设备 IP（如 `192.168.1.50`）即可。
 
-打开后在首页输入设备 IP（如 `192.168.1.50`），即可与控制面板同权操作。
+界面与网页端一致：补光／色温、氛围灯与效果、旋转底座正反转、场景记忆、运行信息。
+App 版本、SHA-256 校验与重新打包方法见 [docs/app.md](docs/app.md)。
 
-> ⚠️ 微信发布版小程序只允许 HTTPS 且域名需备案，直连 `http://内网IP` 在正式版会被
-> 拦截；请在开发者工具中勾选「不校验合法域名」，或用体验版调试。详见
-> [已知限制](#已知限制)。
+### 微信小程序（暂不可用）
+
+`mini-program/` 里的 uni-app 源码保留着，但**未能在期限内完成微信认证，正式版已无法
+使用**；APK 就是同一套页面按 `app-plus` 重新打包的产物。除非你用自己的账号重新认证
+并发布，否则请直接用上面的 App 或网页端。构建步骤见
+[docs/mini-program.md](docs/mini-program.md)。
 
 ### 本地菜单
 
@@ -152,8 +157,8 @@ npm run dev:mp-weixin      # 用微信开发者工具打开 dist/dev/mp-weixin
 │       ├── WebRouter.cpp        # HTTP/SSE/OTA + 内嵌前端页面
 │       ├── MenuUI.cpp           # OLED 菜单状态机
 │       └── StateManager.cpp     # 全局状态 + 事件订阅 + NVS
-├── mini-program/                # 微信小程序（uni-app + Vue3）
-├── docs/                        # 硬件、架构、接口、小程序、开发文档 + 配图
+├── mini-program/                # 手机客户端源码（uni-app + Vue3，App/小程序共用）
+├── docs/                        # 硬件、架构、接口、App、小程序、开发文档 + 配图
 └── platformio.ini
 ```
 
@@ -164,7 +169,8 @@ npm run dev:mp-weixin      # 用微信开发者工具打开 dist/dev/mp-weixin
 | [docs/hardware.md](docs/hardware.md) | 引脚、BOM、供电与接线注意 |
 | [docs/architecture.md](docs/architecture.md) | 模块职责、启动与主循环、状态与事件模型 |
 | [docs/api.md](docs/api.md) | HTTP 接口索引与 curl 示例 |
-| [docs/mini-program.md](docs/mini-program.md) | 小程序构建、真机调试与接口对接 |
+| [docs/app.md](docs/app.md) | 安卓 App 安装、校验与使用 |
+| [docs/mini-program.md](docs/mini-program.md) | 小程序构建与接口对接（正式版暂不可用） |
 | [docs/development.md](docs/development.md) | 构建、调试、发版与常见问题 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
 | [SECURITY.md](SECURITY.md) | 安全模型与漏洞报告 |
@@ -175,10 +181,10 @@ npm run dev:mp-weixin      # 用微信开发者工具打开 dist/dev/mp-weixin
 - **仅支持 2.4 GHz WiFi**（ESP32-C3 硬件限制）。
 - **无鉴权**：网页与 HTTP 接口均为明文、无登录，OTA 无密码。只应部署在可信局域网，
   不要做端口映射到公网。
-- **小程序正式版无法直连内网 IP**：微信要求 HTTPS + 已备案域名，局域网 HTTP 调用
-  仅能在开发版／体验版（关闭域名校验）下工作。
-- **无 BLE 配网**：v2.0 移除了 BLE，只能通过 AP 热点配网；已有 WiFi 凭据时设备直接
-  连入局域网。
+- **BLE 配网暂未启用**：开发中遇到问题，本期没带上，只能先用 AP 热点配网；已有 WiFi
+  凭据时设备直接连入局域网。后续版本会恢复 BLE 配网。
+- **微信小程序已不可用**：未在期限内完成微信认证，正式版无法使用；手机端请用安卓
+  App（[docs/app.md](docs/app.md)）。
 - **转速固定**：固件只输出方向电平，不输出 PWM，转速约 3 转/分钟由电机与减速比决定，
   无法在软件里调速。
 - 单线程 `WebServer` 与动画共用主循环，SSE 长连接多、灯珠数量大时建议降低刷新频率。
@@ -188,6 +194,7 @@ npm run dev:mp-weixin      # 用微信开发者工具打开 dist/dev/mp-weixin
 
 ## 路线图
 
+- [ ] **恢复 BLE 配网**：把开发中卡住的 BLE 方案修完再放回来
 - [ ] **参数化外壳**：输入手办长宽高，自动生成对应尺寸的展示盒模型
 - [ ] 底座转速可调（改用带使能端的 H 桥，固件输出 PWM）
 - [ ] Web 控制面口令与 OTA 密码（见 [SECURITY.md](SECURITY.md)）
@@ -206,7 +213,8 @@ npm run dev:mp-weixin      # 用微信开发者工具打开 dist/dev/mp-weixin
 - [Adafruit NeoPixel](https://github.com/adafruit/Adafruit_NeoPixel) — LGPL-3.0
 - [U8g2](https://github.com/olikraus/u8g2) — BSD-2-Clause
 - [Arduino core for ESP32](https://github.com/espressif/arduino-esp32) — LGPL-2.1
-- 小程序基于 [uni-app](https://uniapp.dcloud.net.cn/)（Apache-2.0）与 Vue 3（MIT）模板
+- 手机客户端（App / 小程序）基于 [uni-app](https://uniapp.dcloud.net.cn/)（Apache-2.0）
+  与 Vue 3（MIT）模板
 
 ## 致谢
 

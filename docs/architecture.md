@@ -107,16 +107,18 @@ StateManager::instance().subscribe(TOPIC_CONFIG_CHANGE, HalTurntable::onEvent, t
 - OTA 用 `HTTPUpdateServer`，`/update` 页面上传 `firmware.bin`。
 - `/api/*` 响应带 CORS 头，允许同网段的网页或调试工具直接调用。
 
-## 小程序
+## 手机客户端
 
-`mini-program/` 是独立的 uni-app（Vue 3）项目，编译成微信小程序。它不依赖固件内嵌
-页面，而是直接请求设备的 HTTP 接口：
+`mini-program/` 是独立的 uni-app（Vue 3）项目，同一套页面可以编译成微信小程序
+（`mp-weixin`）或安卓 App（`app-plus`）。当前发布的是 App 形态（见
+[app.md](app.md)）；小程序因未完成微信认证暂不可用。客户端不依赖固件内嵌页面，而是
+直接请求设备的 HTTP 接口：
 
 1. 用户在首页输入设备 IP（可带端口）；
 2. 小程序用 `uni.request` 轮询 `/api/status` 获取状态；
 3. 操作时调用对应的 `/api/light`、`/api/effect`、`/api/turntable` 等接口。
 
-因此固件与小程序之间唯一的契约就是 [docs/api.md](api.md)。改接口时要同时改小程序。
+因此固件与客户端之间唯一的契约就是 [docs/api.md](api.md)。改接口时要同时改客户端。
 
 ## 资源占用
 

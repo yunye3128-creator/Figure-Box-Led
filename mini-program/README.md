@@ -1,7 +1,10 @@
-# 微信小程序（uni-app）
+# 手机客户端（uni-app）
 
-手办盒的微信小程序客户端，uni-app 3 + Vue 3 + Vite，编译目标 `mp-weixin`。
-它通过设备 IP 直连固件的 HTTP 接口，与内置网页共用同一套 API。
+> ⚠️ 微信小程序未完成认证，正式版已不可用；实际发布的是用同一套页面打包的安卓 App
+> （`docs/app.md`）。小程序构建仅在你自行认证后才有意义。
+
+手办盒的 uni-app 客户端，uni-app 3 + Vue 3 + Vite，可编译为 `mp-weixin`（小程序）或
+`app-plus`（安卓 App）。它通过设备 IP 直连固件的 HTTP 接口，与内置网页共用同一套 API。
 
 ```bash
 npm install

@@ -17,7 +17,7 @@ cd Figure-Box-Led
 pio run                                   # 编译固件
 ```
 
-改小程序时另需：
+改客户端（`mini-program/`，App 与小程序共用）时另需：
 
 ```bash
 cd mini-program && npm ci && npm run build:mp-weixin
@@ -59,7 +59,7 @@ cd mini-program && npm ci && npm run build:mp-weixin
 ## 修改接口时
 
 - 同步更新 [docs/api.md](docs/api.md)；
-- 同步更新小程序 `mini-program/src/pages/index/index.vue` 的请求；
+- 同步更新客户端 `mini-program/src/pages/index/index.vue` 的请求；
 - 破坏性变更写入 [CHANGELOG.md](CHANGELOG.md) 的 `Changed` / `Removed` 段。
 
 ## 发版（维护者）
