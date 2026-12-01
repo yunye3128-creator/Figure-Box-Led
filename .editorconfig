@@ -1,0 +1,20 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.{c,cpp,h,hpp,ino}]
+indent_size = 2
+indent_style = space
+
+[*.{json,yml,yaml,js,vue,scss}]
+indent_size = 2
+
+[*.md]
+# Markdown 行尾双空格是换行语义，不能裁掉
+trim_trailing_whitespace = false

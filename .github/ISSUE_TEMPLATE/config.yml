@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用与编译问题
+    url: https://github.com/yunye3128-creator/Figure-Box-Led/blob/main/docs/development.md
+    about: 先看开发文档里的常见问题，再决定是否开 Issue
+  - name: 小程序相关问题
+    url: https://github.com/yunye3128-creator/Figure-Box-Led/blob/main/docs/mini-program.md
+    about: 构建、真机调试与域名校验说明
+  - name: 安全问题
+    url: https://github.com/yunye3128-creator/Figure-Box-Led/blob/main/SECURITY.md
+    about: 请勿公开披露未修复的安全问题

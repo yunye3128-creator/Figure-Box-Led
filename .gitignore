@@ -1,0 +1,48 @@
+# ───────── PlatformIO / 构建产物 ─────────
+.pio/
+.pioenvs/
+.piolibdeps/
+build/
+.cache/
+compile_commands.json
+
+# ───────── 固件与中间文件 ─────────
+*.bin
+*.elf
+*.map
+*.hex
+*.uf2
+*.a
+*.o
+*.d
+
+# ───────── IDE / 编辑器 ─────────
+# PlatformIO 每次打开项目都会重新生成下列文件，不入库
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+.clangd/
+.cache/clangd/
+
+# ───────── 小程序（mini-program/）─────────
+node_modules/
+dist/
+unpackage/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ───────── 操作系统 ─────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ───────── 本地私有配置与凭据 ─────────
+# 含 WiFi 凭据、AppID、密钥的本地文件不要提交
+secrets.h
+*.local
+.env
+.env.*

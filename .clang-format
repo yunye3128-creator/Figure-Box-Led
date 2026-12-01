@@ -1,0 +1,15 @@
+# 与现有代码风格一致：2 空格缩进、指针左对齐、行宽 100
+# 使用：clang-format -i <file>
+BasedOnStyle: Google
+Language: Cpp
+IndentWidth: 2
+ColumnLimit: 100
+PointerAlignment: Left
+DerivePointerAlignment: false
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AccessModifierOffset: -1
+SortIncludes: false
+ReflowComments: true
+CommentPragmas: '^\[|^\{|^=|^#|ESP32|ESP-IDF|Arduino'

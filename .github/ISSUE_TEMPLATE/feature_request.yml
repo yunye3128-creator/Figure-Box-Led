@@ -1,0 +1,49 @@
+name: 功能建议
+description: 提出新功能或改进想法
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景
+      description: 你在什么情况下需要这个功能？现在是怎么绕过的？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的方案
+      description: 具体想要什么行为？如果是接口，请写出期望的路径与参数。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案
+      description: 考虑过的其它做法，或可参考的同类项目
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      multiple: true
+      options:
+        - 双色温补光
+        - WS2812 氛围灯 / 效果
+        - 旋转底座
+        - 网页控制面板
+        - 微信小程序
+        - OLED 菜单
+        - 接口 / 自动化集成
+        - 硬件设计
+        - 文档
+    validations:
+      required: true
+  - type: checkboxes
+    id: willing
+    attributes:
+      label: 参与意愿
+      options:
+        - label: 我愿意提交 PR 实现这个功能
+          required: false

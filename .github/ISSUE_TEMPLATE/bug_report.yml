@@ -1,0 +1,90 @@
+name: Bug 报告
+description: 报告固件、硬件、网页或小程序的问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先搜索已有 Issue。涉及安全问题时不要在这里发，请按
+        [SECURITY.md](https://github.com/yunye3128-creator/Figure-Box-Led/blob/main/SECURITY.md) 私下报告。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 现象描述
+      description: 发生了什么？期望的行为是什么？
+      placeholder: 例如：点「正转」后底座不动，OLED 显示状态已变为 cw。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 http://设备IP/
+        2. 点击「旋转底座 → 正转」
+        3. 观察底座
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 固件版本
+      description: 网页底部、Release 标签或 commit
+      placeholder: v2.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: 使用的客户端
+      multiple: true
+      options:
+        - 内置网页
+        - 微信小程序
+        - OLED 菜单 / 按键
+        - HTTP 接口（curl / Postman）
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 影响范围
+      multiple: true
+      options:
+        - 双色温补光
+        - WS2812 氛围灯 / 效果
+        - 旋转底座
+        - 网页控制面板
+        - 小程序
+        - WiFi / 配网
+        - OLED 菜单与按键
+        - OTA 升级
+        - 编译 / 烧录
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: 硬件信息
+      description: 主控板、灯珠数量、电机与 H 桥型号、电源规格、是否改过引脚
+      placeholder: ESP32-C3-DevKitM-1 / 47 颗 WS2812B / DRV8833 + 5V 减速电机 / 5V 3A
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: 串口日志
+      description: `pio device monitor` 输出，注意删除 WiFi 密码与内网地址
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认
+      options:
+        - label: 已在最新 Release 上复现
+          required: false
+        - label: 已搜索过已有 Issue
+          required: true

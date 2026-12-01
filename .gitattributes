@@ -1,0 +1,29 @@
+# 统一按 LF 存储，避免 Windows / macOS 协作时整文件 diff
+* text=auto eol=lf
+
+# 源码与文档显式声明
+*.c      text eol=lf
+*.cpp    text eol=lf
+*.h      text eol=lf
+*.hpp    text eol=lf
+*.ino    text eol=lf
+*.ini    text eol=lf
+*.json   text eol=lf
+*.md     text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.vue    text eol=lf
+*.js     text eol=lf
+*.scss   text eol=lf
+
+# 二进制文件不做换行转换
+*.bin    binary
+*.elf    binary
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.pdf    binary
+*.step   binary
+*.stl    binary
+*.zip    binary
