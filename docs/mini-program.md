@@ -4,23 +4,29 @@
 > 请改用基于同一套源码打包的安卓 App，见 [app.md](app.md)。本文档保留，供你用自己的
 > 账号重新认证后发布时参考。
 
-`mini-program/` 是手办盒的微信小程序客户端，基于 **uni-app 3 + Vue 3 + Vite**，
-通过设备 IP 直连固件的 HTTP JSON API，见 [api.md](api.md)。
+`mini-program/` 是手办盒的手机客户端，基于 **uni-app 3 + Vue 3 + Vite**。自 v2.2.0 起已把
+桌面本机控制面板完整移植进来（蓝牙 BLE + WiFi 局域网/AP 双通道、底部 tabBar 四页），
+同一套源码可编译为 `mp-weixin`（小程序）或 `app-plus`（安卓 App）。安卓 App 是当前推荐方案，
+完整移植说明见 [app.md](app.md)；本文档保留小程序构建相关注意事项。
+
+> ⚠️ 小程序端受微信限制：无 UDP 发现、BLE 能力受限、正式版不能直连 `http://内网IP`，
+> 因此**双通道扫描/蓝牙控制等完整功能仅在安卓 App 上可用**；小程序构建仅供自行认证后参考。
 
 ## 目录
 
 ```
 mini-program/
 ├── src/
-│   ├── pages/index/index.vue   # 单页应用：连接设置 + 全部控制面板
-│   ├── App.vue
-│   ├── main.js
-│   ├── manifest.json           # uni-app 应用配置（appid 需自行填写）
-│   ├── pages.json
-│   └── uni.scss
-├── index.html
-├── package.json
-├── vite.config.js
+│   ├── utils/protocol.js      # 协议常量 + 纯函数
+│   ├── utils/ble.js           # BLE 通道（uni BLE API）
+│   ├── utils/lan.js           # WiFi 通道（uni.request + Native.js UDP）
+│   ├── utils/permissions.js   # 安卓运行时权限
+│   ├── store/console.js       # 状态仓库（双通道 + 乐观更新 + 代际守卫）
+│   ├── components/            # conn-header / notice-bar
+│   ├── pages/                 # control / scene / device / status 四页
+│   ├── App.vue / main.js / manifest.json / pages.json / uni.scss
+├── test/store.test.mjs        # Node mock 回归测试
+├── index.html / package.json / vite.config.js
 └── shims-uni.d.ts
 ```
 
@@ -84,8 +90,8 @@ npm run build:mp-weixin     # 产物在 dist/build/mp-weixin，用开发者工�
 | 场景 | `POST /api/scene/save?slot=`、`POST /api/scene/apply?slot=` |
 | 电源 | `POST /api/power?state=on\|off\|toggle` |
 
-改固件接口时请同步修改 `src/pages/index/index.vue` 里的请求路径与字段，并在
-[CHANGELOG](../CHANGELOG.md) 中记录。
+改固件接口时请同步修改 `src/utils/protocol.js` 与 `src/store/console.js` 里的请求路径与字段，
+并在 [CHANGELOG](../CHANGELOG.md) 中记录。
 
 ## 常见问题
 

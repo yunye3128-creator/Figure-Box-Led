@@ -1,16 +1,49 @@
 {
-	"pages": [ //pages数组中第一项表示应用启动页，参考：https://uniapp.dcloud.io/collocation/pages
-		{
-			"path": "pages/index/index",
-			"style": {
-				"navigationBarTitleText": "手办盒灯光控制"
-			}
-		}
-	],
-	"globalStyle": {
-		"navigationBarTextStyle": "black",
-		"navigationBarTitleText": "uni-app",
-		"navigationBarBackgroundColor": "#F8F8F8",
-		"backgroundColor": "#F8F8F8"
-	}
+  "pages": [
+    {
+      "path": "pages/control/control",
+      "style": {
+        "navigationBarTitleText": "灯光控制"
+      }
+    },
+    {
+      "path": "pages/scene/scene",
+      "style": {
+        "navigationBarTitleText": "场景与系统"
+      }
+    },
+    {
+      "path": "pages/device/device",
+      "style": {
+        "navigationBarTitleText": "设备连接"
+      }
+    },
+    {
+      "path": "pages/status/status",
+      "style": {
+        "navigationBarTitleText": "状态与日志"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "ShowBox 控制台",
+    "navigationBarBackgroundColor": "#0b1120",
+    "backgroundColor": "#070b15",
+    "backgroundTextStyle": "light",
+    "rpxCalcMaxDeviceWidth": 960,
+    "rpxCalcBaseDeviceWidth": 375
+  },
+  "tabBar": {
+    "color": "#8ea3c4",
+    "selectedColor": "#f97316",
+    "backgroundColor": "#0b1120",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/control/control", "text": "控制" },
+      { "pagePath": "pages/scene/scene", "text": "场景" },
+      { "pagePath": "pages/device/device", "text": "设备" },
+      { "pagePath": "pages/status/status", "text": "状态" }
+    ]
+  }
 }

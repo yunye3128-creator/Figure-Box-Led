@@ -1,21 +1,42 @@
-# 手机客户端（uni-app）
+# ShowBox 控制台（uni-app · 安卓 App / 微信小程序）
 
-> ⚠️ 微信小程序未完成认证，正式版已不可用；实际发布的是用同一套页面打包的安卓 App
-> （`docs/app.md`）。小程序构建仅在你自行认证后才有意义。
+手办盒的手机客户端，**uni-app 3 + Vue 3 + Vite**。把桌面本机控制面板
+（`tools/ble_panel.py` + `tools/panel.html`，v2.2.0）完整移植到手机端：蓝牙模式 BLE 控制 +
+WiFi 模式局域网/AP 配网，功能、业务流程与数据接口与固件 v2.2.0 一致。
 
-手办盒的 uni-app 客户端，uni-app 3 + Vue 3 + Vite，可编译为 `mp-weixin`（小程序）或
-`app-plus`（安卓 App）。它通过设备 IP 直连固件的 HTTP 接口，与内置网页共用同一套 API。
+> ⚠️ 微信小程序未完成认证，正式版不可用；实际推荐发布的是 `app-plus` 安卓 App。
+> 完整移植说明（复用/改动/权限/后台/限制）见 **[../docs/app.md](../docs/app.md)**。
+
+## 快速开始
 
 ```bash
 npm install
-npm run dev:mp-weixin      # 用微信开发者工具打开 dist/dev/mp-weixin
-npm run build:mp-weixin    # 发布构建，产物在 dist/build/mp-weixin
+npm run build:app     # 编译安卓 app-plus 资源 → dist/build/app
+npm run build:h5      # 浏览器预览（仅局域网手动 IP）→ dist/build/h5
+npm test              # Node mock 回归测试（竞态/乐观更新/防抖/BLE 事件）
 ```
 
-打开小程序后，在首页填入设备 IP（如 `192.168.1.50`）即可连接。
+打出 APK：HBuilderX 导入本工程 →「发行 → 原生 App-云打包」→ Android（需 DCloud 账号）。
+本仓库只提供源码与编译产物，APK 随 Release 发布。
 
-- 构建与真机调试细节：[../docs/mini-program.md](../docs/mini-program.md)
-- 接口约定：[../docs/api.md](../docs/api.md)
+## 目录
 
-> 微信正式版只允许请求已备案的 HTTPS 域名，直连 `http://内网IP` 仅能在开发版／
-> 体验版（关闭域名校验）下使用。
+```
+src/
+├── utils/protocol.js      # 协议常量 + 纯函数（可 Node 单测）
+├── utils/ble.js           # BLE 通道（uni BLE API）
+├── utils/lan.js           # WiFi 通道（uni.request + Native.js UDP 发现）
+├── utils/permissions.js   # 安卓运行时权限 / 系统设置跳转
+├── store/console.js       # 状态仓库（双通道 + 乐观更新 + 代际守卫）
+├── components/            # conn-header / notice-bar
+└── pages/                 # control / scene / device / status（底部 tabBar 四页）
+test/store.test.mjs        # 回归测试
+```
+
+## 接口契约
+
+- 蓝牙模式：GATT `6f1a0000-…`，Command/State/Event 三特征，命令语法见 [../docs/ble.md](../docs/ble.md)。
+- WiFi 模式：HTTP `/api/*` + UDP 8766 发现，见 [../docs/api.md](../docs/api.md)。
+
+改固件接口时请同步修改 `src/utils/protocol.js` 与 `src/store/console.js`，并在
+[CHANGELOG](../CHANGELOG.md) 记录。

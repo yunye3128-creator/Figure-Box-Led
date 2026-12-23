@@ -12,8 +12,9 @@
 
 基于 **ESP32-C3** 的旋转底座手办展示盒：双色温主灯为手办补光，底部 WS2812 灯带做
 氛围效果，底座约 **3 转/分钟**低速旋转。外壳为 3D 打印件，正面是**侧滑亚克力门**，
-取放手办不用拆壳。设备自带 OLED 菜单与三键操作；远程控制统一使用电脑上的
-**本机控制面板**，首次开机在 OLED 菜单选择**蓝牙模式**或 **WiFi 模式**（二选一）。
+取放手办不用拆壳。设备自带 OLED 菜单与三键操作；远程控制可用电脑上的
+**本机控制面板**或手机上的**安卓 App**（同一套 v2.2.0 功能），首次开机在 OLED 菜单
+选择**蓝牙模式**或 **WiFi 模式**（二选一）。
 
 🎬 **演示视频**：[让手办"活"起来：我做了一个会转的智能展示盒（3D打印版）](https://www.bilibili.com/video/BV1QnE16cE2G)
 （B 站，3 分 13 秒，UP：Y叶筠Y）
@@ -51,6 +52,9 @@
 - **本机控制面板（电脑端）**：`tools/ble_panel.py` + `tools/panel.html`，一次扫描
   同时发现两种模式的设备，界面按远程模式自适应，统一控制补光、氛围灯、旋转底座、
   场景、息屏与软开关；提供免 Python 单文件 exe（见 [Releases](https://github.com/yunye3128-creator/Figure-Box-Led/releases)）。
+- **安卓 App（手机端）**：`mini-program/`（uni-app `app-plus`，「ShowBox 控制台」），
+  把桌面控制台完整移植到手机：蓝牙 BLE + WiFi 局域网/AP 双通道、底部四页导航、
+  触屏/横竖屏适配，接口与固件 v2.2.0 一致。详见 [docs/app.md](docs/app.md)。
 - **板载本地控制**：128×32 OLED + 左／右／确认三键菜单。
 - **状态持久化**：灯光、效果、息屏、场景与连接方式写入 NVS，断电恢复；变更后
   5 s 合并落盘，减少 Flash 擦写。
@@ -119,6 +123,21 @@ python tools/ble_panel.py --no-desktop    # 改用浏览器打开
   切回原网络再扫描）。WiFi 模式提供「WiFi 配网」卡片：扫描 2.4 GHz 网络、
   输入密码下发。
 
+### 安卓 App（手机端）
+
+`mini-program/` 把上述桌面控制台完整移植为安卓 App「ShowBox 控制台」（uni-app `app-plus`），
+功能与接口一致，底部四页导航、触屏与横竖屏适配。本地编译验证：
+
+```bash
+cd mini-program
+npm install
+npm run build:app     # 编译安卓资源 → dist/build/app
+npm test              # 回归测试（竞态/乐观更新/防抖/BLE 事件）
+```
+
+APK 需 HBuilderX「发行 → 原生 App-云打包」（DCloud 账号），随 Release 发布。
+移植说明、权限/后台机制与已知限制见 [docs/app.md](docs/app.md)。
+
 ### 蓝牙命令行联调
 
 ```bash
@@ -167,7 +186,7 @@ python tools/ble_ctl.py shell
 │   ├── start_ble_panel.bat      # 从源码启动面板
 │   ├── build_panel_exe.bat      # 打包单文件 exe（PyInstaller onefile）
 │   └── icon/                    # exe 图标源文件
-├── mini-program/                # 微信小程序/安卓 App 源码（uni-app，见 docs/app.md）
+├── mini-program/                # 安卓 App / 微信小程序源码（uni-app，移植桌面控制台，见 docs/app.md）
 ├── docs/                        # 硬件、架构、接口、BLE、开发文档 + 配图
 └── platformio.ini
 ```
@@ -183,7 +202,7 @@ python tools/ble_ctl.py shell
 | [docs/api.md](docs/api.md) | HTTP 接口索引、局域网发现、curl 示例 |
 | [docs/ble.md](docs/ble.md) | 蓝牙模式 GATT 服务、命令协议与错误码 |
 | [docs/development.md](docs/development.md) | 构建、调试、发版与常见问题 |
-| [docs/app.md](docs/app.md) | 安卓 App 说明（HTTP API 兼容） |
+| [docs/app.md](docs/app.md) | 安卓 App 移植说明（功能对照、权限/后台、已知限制） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
 | [SECURITY.md](SECURITY.md) | 安全模型与漏洞报告 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献流程 |
