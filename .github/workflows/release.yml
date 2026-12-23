@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    name: Build and publish firmware
+  firmware:
+    name: Build firmware
     runs-on: ubuntu-latest
     env:
       UPLOAD_PORT: /dev/ttyUSB0
@@ -45,20 +45,78 @@ jobs:
             bootloader.bin partitions.bin firmware.bin
           ls -lh
 
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            .pio/build/esp32c3/firmware-${{ github.ref_name }}.bin
+            .pio/build/esp32c3/figure-box-${{ github.ref_name }}-full.zip
+
+  panel:
+    name: Build Windows panel exe
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install pyinstaller bleak pywebview
+
+      - name: Build exe
+        shell: bash
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --noconsole \
+            --name "ShowBoxPanel" \
+            --distpath "${{ github.workspace }}/tools/dist" \
+            --workpath "${{ github.workspace }}/build_panel_exe" \
+            --specpath "${{ github.workspace }}/build_panel_exe" \
+            --add-data "${{ github.workspace }}/tools/panel.html;." \
+            --icon "${{ github.workspace }}/tools/icon/ShowBox.ico" \
+            --collect-all webview --collect-all clr_loader --hidden-import pythonnet \
+            "${{ github.workspace }}/tools/ble_panel.py"
+          mv "${{ github.workspace }}/tools/dist/ShowBoxPanel.exe" \
+            "${{ github.workspace }}/tools/dist/ShowBoxPanel_${{ github.ref_name }}.exe"
+
+      - name: Upload panel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-exe
+          path: tools/dist/ShowBoxPanel_${{ github.ref_name }}.exe
+
+  release:
+    name: Publish release
+    needs: [firmware, panel]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: assets
+
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }}
           generate_release_notes: true
           body: |
-            固件与小程序 ${{ github.ref_name }}。
+            固件与本机控制面板 ${{ github.ref_name }}，更新说明见 CHANGELOG.md。
 
-            **仅升级固件**：下载 `firmware-*.bin`，在设备网页 `/update` 页面上传。
+            **固件烧录（USB）**：下载 `figure-box-*-full.zip`，用 esptool 依次写入
+            bootloader（0x0）、partitions（0x8000）、firmware（0x10000）；
+            或在源码目录用 `firmware-*.bin` 执行 `pio run -t upload`。
+            固件无 OTA 页面，不支持网页刷写。
 
-            **全新烧录**：下载 `figure-box-*-full.zip`，用 esptool 依次写入
-            bootloader（0x0）、partitions（0x8000）、firmware（0x10000）。
+            **本机控制面板（Windows）**：下载 `ShowBoxPanel_*.exe`（ShowBox 控制台）
+            双击即用（Win10/11，需 Edge WebView2 运行时）；源码与打包脚本在 `tools/`。
 
-            **小程序**：源码在 `mini-program/`，用微信开发者工具导入并填写自己的 AppID。
+            **手机端**：安卓 App 见 docs/app.md（APK 附于 v2.0.0 Release）；
+            小程序源码在 `mini-program/`（未完成微信认证，仅供参考）。
           files: |
-            .pio/build/esp32c3/firmware-${{ github.ref_name }}.bin
-            .pio/build/esp32c3/figure-box-${{ github.ref_name }}-full.zip
+            assets/firmware/*
+            assets/panel-exe/*

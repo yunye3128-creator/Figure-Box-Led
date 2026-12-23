@@ -4,26 +4,22 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-ESP32--C3-orange.svg)](docs/hardware.md)
 [![Framework](https://img.shields.io/badge/framework-Arduino-teal.svg)](platformio.ini)
-[![Firmware](https://img.shields.io/badge/firmware-v2.0.0-informational.svg)](CHANGELOG.md)
+[![Firmware](https://img.shields.io/badge/firmware-v2.2.0-informational.svg)](CHANGELOG.md)
 
 <p align="center">
-  <img src="docs/images/hero.jpg" alt="旋转底座手办盒：手机网页控制、旋转底座、双色温补光与氛围灯" width="880">
+  <img src="docs/images/hero.jpg" alt="旋转底座手办盒：本机控制面板、旋转底座、双色温补光与氛围灯" width="880">
 </p>
 
 基于 **ESP32-C3** 的旋转底座手办展示盒：双色温主灯为手办补光，底部 WS2812 灯带做
 氛围效果，底座约 **3 转/分钟**低速旋转。外壳为 3D 打印件，正面是**侧滑亚克力门**，
-取放手办不用拆壳。设备自带 OLED 菜单与三键操作，同时提供**内置网页**与
-**安卓 App（展示盒控制器，14 MB）**两种无线控制方式 —— 浏览器打开就能用，也可以装
-App 用起来更顺手。
+取放手办不用拆壳。设备自带 OLED 菜单与三键操作；远程控制统一使用电脑上的
+**本机控制面板**，首次开机在 OLED 菜单选择**蓝牙模式**或 **WiFi 模式**（二选一）。
 
 🎬 **演示视频**：[让手办"活"起来：我做了一个会转的智能展示盒（3D打印版）](https://www.bilibili.com/video/BV1QnE16cE2G)
 （B 站，3 分 13 秒，UP：Y叶筠Y）
 
-> 当前版本 **v2.0.0**。相比 v1.x，新增旋转底座控制、47 颗灯珠灯带与手机客户端；
-> **BLE 配网在开发中遇到问题，本期没有启用**（先用 AP 热点配网兜底，后续版本会补回来）。
->
-> 这一版由上一代**雪弗板手工版**迭代而来：改用 SolidWorks 建模 + 3D 打印，精度、
-> 强度和装配一致性都更好，也才有可能做出侧滑门这种结构。
+> 当前版本 **v2.2.0**，由上一代雪弗板手工版迭代而来（SolidWorks 建模 + 3D 打印）。
+> 版本变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 效果预览
 
@@ -41,27 +37,29 @@ App 用起来更顺手。
   （1 kHz / 12 bit）线性混合暖白与冷白。
 - **WS2812 氛围灯**：47 颗灯珠，7 种效果（关闭／彩虹／呼吸／呼吸变色／常亮／跑点／
   手动逐像素），常亮模式支持颜色自动轮换。
-- **旋转底座**：300 减速电机 + MX1508 双 H 桥，GPIO20／21 输出方向信号，支持正转、
-  反转、停止，约 **3 转/分钟**（低速，适合展示）；软关灯时自动停转。
-- **3D 打印外壳 + 侧滑亚克力门**：PETG 打印，正面 3 mm 亚克力侧滑门，日常取放手办
-  不用拆壳；内部空间 **15×15×15 cm**。
-- **内置网页控制**：设备联网后访问 `http://<设备IP>/`，含 SSE 实时状态、4 组场景
-  保存／应用、手动像素调试页与 OTA 升级页。
-- **安卓 App 控制**：`展示盒控制器` APK（14 MB，uni-app 打包）输入设备 IP 即可控制
-  补光、氛围灯、效果与旋转方向，和网页共用同一套 HTTP 接口。微信小程序源码也留在
-  `mini-program/`，但因未完成微信认证，正式版已不可用。
-- **板载本地控制**：128×32 OLED + 左／右／确认三键菜单，可调补光、氛围灯、旋转方向、
-  息屏时间、场景预设、重新配网，并显示 IP。
-- **状态持久化**：灯光、效果、息屏、场景参数写入 NVS，断电重启后恢复；变更后 5 s
-  合并落盘，减少 Flash 擦写。
-- **OTA 升级**：`min_spiffs` 双 App 分区，网页上传 `firmware.bin` 即可升级。
-- **配网兜底**：无已保存 WiFi 时开启 AP 热点 + Captive Portal，手机连上即可配网。
+- **旋转底座**：300 减速电机 + MX1508 双 H 桥，正转／反转／停止，约 **3 转/分钟**；
+  软关灯时自动停转。
+- **3D 打印外壳 + 侧滑亚克力门**：PETG 打印，3 mm 亚克力侧滑门，内部空间
+  **15×15×15 cm**。
+- **远程模式二选一，完全解耦**：首次开机在 OLED 菜单选择，之后可在「连接方式」
+  菜单切换（切换会清除已保存 WiFi 凭据并重启）：
+  - **蓝牙模式**：仅 BLE GATT（Command/State/Event 三特征），广播
+    `ShowBox-BLE-XXXX`；不初始化 WiFi，无热点／HTTP／UDP 发现。详见 [docs/ble.md](docs/ble.md)。
+  - **WiFi 模式**：仅 WiFi，不启用 BLE。无凭据时开启开放热点 `ShowBox_XXXX`
+    （`192.168.4.1`）供配网；联网后经 UDP 8766 发现、HTTP 控制；保存凭据连不上
+    时 60 s 自动回退热点。详见 [docs/api.md](docs/api.md)。
+- **本机控制面板（电脑端）**：`tools/ble_panel.py` + `tools/panel.html`，一次扫描
+  同时发现两种模式的设备，界面按远程模式自适应，统一控制补光、氛围灯、旋转底座、
+  场景、息屏与软开关；提供免 Python 单文件 exe（见 [Releases](https://github.com/yunye3128-creator/Figure-Box-Led/releases)）。
+- **板载本地控制**：128×32 OLED + 左／右／确认三键菜单。
+- **状态持久化**：灯光、效果、息屏、场景与连接方式写入 NVS，断电恢复；变更后
+  5 s 合并落盘，减少 Flash 擦写。
 
 ## 硬件需求
 
 | 组件 | 型号／规格 | 说明 |
 | --- | --- | --- |
-| 主控 | ESP32-C3 **SuperMini**，4 MB Flash | 编译目标为 `esp32-c3-devkitm-1`，同芯片通用 |
+| 主控 | ESP32-C3 **SuperMini**，4 MB Flash | 编译目标 `esp32-c3-devkitm-1`，同芯片通用 |
 | 补光灯 | **12 V** 双色温 LED 灯带（暖白 + 冷白） | AOD4184A 低边驱动，两路 PWM |
 | 氛围灯 | WS2812／WS2812B，**47 颗** | 单线数据，5 V 供电 |
 | 显示屏 | 0.91″ SSD1306 **128×32** I²C OLED | U8g2 硬件 I²C，中文字库 |
@@ -69,20 +67,15 @@ App 用起来更顺手。
 | 旋转底座 | 300 减速电机（3V3）+ MX1508 双 H 桥 | 两路方向信号，无调速 |
 | 供电 | 12 V 3 A 适配器 + 5.5×2.5 DC 座 + Mini DC-DC 3 A | 12 V 直供补光灯带，降压出 5 V／3.3 V |
 
-完整物料清单（含参考价与紧固件、亚克力、外壳）与接线、供电说明见
-[docs/hardware.md](docs/hardware.md)。
+完整物料清单（含参考价）与接线、供电说明见 [docs/hardware.md](docs/hardware.md)。
 
 ## 结构设计
 
-- **外壳**：SolidWorks 建模，PETG 打印（白色 + 透明），分件打印后用 M3 螺丝 +
-  热熔螺母装配；15×15×15 cm 的壳体 M3 螺丝／螺母各需 36 颗。
-- **门**：3 mm 亚克力侧滑门，M2 螺丝固定滑轨，推拉取放，不用拆壳。
-- **底座**：300 减速电机直连转盘，MX1508 驱动；转盘与灯带之间留走线过孔，避免旋转
-  时缠线。
-- **内腔**：**15×15×15 cm**，这个尺寸 M3 螺丝与热熔螺母各需 36 颗；模型可自行改尺寸，
-  放之前先量一下手办含底座的净高。
-- STEP 模型与打印参数目前放在项目归档里，尚未随仓库发布；后续计划做成**参数化外壳**，
-  输入手办的长宽高即自动生成对应尺寸的模型。
+- **外壳**：SolidWorks 建模，PETG 打印（白色 + 透明），M3 螺丝 + 热熔螺母装配
+  （15 cm 壳体螺丝／螺母各 36 颗）；内腔 **15×15×15 cm**，放之前先量手办含底座的净高。
+- **门**：3 mm 亚克力侧滑门，M2 螺丝固定滑轨，推拉取放不用拆壳。
+- **底座**：300 减速电机直连转盘，转盘与灯带之间留走线过孔，避免旋转缠线。
+- STEP 模型暂未随仓库发布；后续计划做成**参数化外壳**（输入手办尺寸自动生成模型）。
 
 ## 快速开始
 
@@ -97,50 +90,57 @@ pio device monitor                        # 串口日志 115200
 
 需要 PlatformIO Core 6.x；首次构建会自动下载 espressif32 工具链。
 
-### 首次配网
+### 首次开机：选择远程模式
 
-设备上电后若没有保存的 WiFi，会广播开放热点 `ShowBox_XXXX`（`XXXX` 为 MAC 后四位）：
+全新设备（NVS 无 `wifi/mode`）上电后，OLED 显示「首次开机 选择连接方式」：
+左右键切换「蓝牙模式 / WiFi 模式」，确认键保存并重启生效。已有配置的设备可在
+OLED 菜单「连接方式」重新选择（确认时清除已保存 WiFi 凭据）。
 
-1. 手机连接该热点；
-2. 浏览器通常自动跳转配网页，未跳转则访问 `192.168.4.1`；
-3. 选择或输入 2.4 GHz WiFi 名称与密码，保存后设备重启并连接。
+### 本机控制面板（电脑端）
 
-连接成功后 OLED 与网页都会显示设备 IP，记下它，App 和浏览器都用这个地址。
+**免 Python（推荐）**：从 [Releases](https://github.com/yunye3128-creator/Figure-Box-Led/releases)
+下载 `ShowBoxPanel_v2.2.0.exe`（ShowBox 控制台），双击在独立桌面窗口打开
+（Win10/11，基于系统 WebView2，无需外部浏览器）。本地重新打包：
+`tools/build_panel_exe.bat`。
 
-### 用网页控制
+从源码运行（Python 3.9+）：
 
-同一局域网访问 `http://<设备IP>/`：
+```bash
+pip install bleak pywebview
+python tools/ble_panel.py                 # 默认弹出桌面窗口
+python tools/ble_panel.py --no-desktop    # 改用浏览器打开
+```
 
-| 页面 | 路径 | 用途 |
-| --- | --- | --- |
-| 控制面板 | `/` | 补光、氛围灯、效果、旋转、场景、WiFi、系统设置 |
-| 手动像素 | `/manual` | 逐颗调色，用于校准灯序与排查坏点 |
-| OTA 升级 | `/update` | 上传 `firmware.bin` |
+扫描后选择设备并「连接」，界面按设备模式自适应：
 
-### 用安卓 App 控制
+- **蓝牙模式设备**：`ShowBox-BLE-XXXX · 蓝牙模式`，经 BLE GATT 控制，无 WiFi 配网入口；
+- **WiFi 模式设备**：`· WiFi 模式 · 局域网`（配网后同网段 UDP 发现）或
+  `· WiFi 模式 · AP 热点`（需先把电脑 Wi-Fi 连到 `ShowBox_XXXX`，配网成功后
+  切回原网络再扫描）。WiFi 模式提供「WiFi 配网」卡片：扫描 2.4 GHz 网络、
+  输入密码下发。
 
-`展示盒控制器` 是打包好的 Android 安装包（v1.0.0，约 14 MB），不需要微信认证，装上
-就能用。安装包作为 Release 附件发布，不进 Git 仓库：
+### 蓝牙命令行联调
 
-1. 打开 [Releases](https://github.com/yunye3128-creator/Figure-Box-Led/releases)，在
-   v2.0.0 的 Assets 里下载 `showbox-control-v1.0.0.apk`；
-2. 手机允许「安装未知来源应用」后安装；
-3. 手机连上与设备同一 WiFi，打开 App，输入设备 IP（如 `192.168.1.50`）即可。
+```bash
+python tools/ble_ctl.py scan      # 扫描 ShowBox-BLE-*
+python tools/ble_ctl.py status
+python tools/ble_ctl.py send "effect?name=breathe"
+python tools/ble_ctl.py shell
+```
 
-界面与网页端一致：补光／色温、氛围灯与效果、旋转底座正反转、场景记忆、运行信息。
-App 版本、SHA-256 校验与重新打包方法见 [docs/app.md](docs/app.md)。
+也可用 nRF Connect / LightBlue 按 [docs/ble.md](docs/ble.md) 的 UUID 手动读写。
 
-### 微信小程序（暂不可用）
+### 局域网 HTTP 接口
 
-`mini-program/` 里的 uni-app 源码保留着，但**未能在期限内完成微信认证，正式版已无法
-使用**；APK 就是同一套页面按 `app-plus` 重新打包的产物。除非你用自己的账号重新认证
-并发布，否则请直接用上面的 App 或网页端。构建步骤见
-[docs/mini-program.md](docs/mini-program.md)。
+固件只提供 JSON API（无内嵌 HTML、无 SSE、无 OTA 页面）；根路径 `/` 返回
+`{"ok":true,"name":"ShowBox","api":"/api/status"}`，UDP 8766 应答
+`SHOWBOX_DISCOVER` 广播。接口列表见 [docs/api.md](docs/api.md)。
+**所有接口与 UDP 发现都没有鉴权**，仅限可信局域网。
 
 ### 本地菜单
 
 左／右键切换与调值，确认键进入／返回，长按确认键退出当前层级。菜单项：补光灯、
-氛围灯、旋转方向、息屏时间、IP 地址、重新配网、场景预设。
+氛围灯、旋转方向、息屏时间、IP 地址、连接方式、场景预设。
 
 ## 目录结构
 
@@ -155,52 +155,60 @@ App 版本、SHA-256 校验与重新打包方法见 [docs/app.md](docs/app.md)�
 │       ├── HalDisplay.cpp       # U8g2 OLED 封装
 │       ├── HalInput.cpp         # 按键消抖／长按／连发
 │       ├── Effects.cpp          # 效果引擎
-│       ├── WebRouter.cpp        # HTTP/SSE/OTA + 内嵌前端页面
-│       ├── MenuUI.cpp           # OLED 菜单状态机
-│       └── StateManager.cpp     # 全局状态 + 事件订阅 + NVS
-├── mini-program/                # 手机客户端源码（uni-app + Vue3，App/小程序共用）
-├── docs/                        # 硬件、架构、接口、App、小程序、开发文档 + 配图
+│       ├── WebRouter.cpp        # HTTP JSON API、WiFi 状态机、UDP 发现
+│       ├── BleControl.cpp       # NimBLE GATT：命令队列 + 状态/事件同步
+│       ├── MenuUI.cpp           # OLED 菜单状态机（含首次模式选择）
+│       ├── StateManager.cpp     # 全局状态 + 事件订阅 + NVS
+│       └── Diag.cpp             # 性能诊断计数
+├── tools/                       # 本机控制面板与命令行工具
+│   ├── ble_panel.py             # 面板后端：BLE + WiFi 局域网/AP 通道（127.0.0.1:8765）
+│   ├── panel.html               # 控制面板页面
+│   ├── ble_ctl.py               # 命令行 BLE 扫描/发送/交互工具
+│   ├── start_ble_panel.bat      # 从源码启动面板
+│   ├── build_panel_exe.bat      # 打包单文件 exe（PyInstaller onefile）
+│   └── icon/                    # exe 图标源文件
+├── mini-program/                # 微信小程序/安卓 App 源码（uni-app，见 docs/app.md）
+├── docs/                        # 硬件、架构、接口、BLE、开发文档 + 配图
 └── platformio.ini
 ```
+
+> 打包产物 `tools/dist/*.exe` 不入库，从 Releases 下载。
 
 ## 文档
 
 | 文档 | 内容 |
 | --- | --- |
 | [docs/hardware.md](docs/hardware.md) | 引脚、BOM、供电与接线注意 |
-| [docs/architecture.md](docs/architecture.md) | 模块职责、启动与主循环、状态与事件模型 |
-| [docs/api.md](docs/api.md) | HTTP 接口索引与 curl 示例 |
-| [docs/app.md](docs/app.md) | 安卓 App 安装、校验与使用 |
-| [docs/mini-program.md](docs/mini-program.md) | 小程序构建与接口对接（正式版暂不可用） |
+| [docs/architecture.md](docs/architecture.md) | 模块职责、启动与主循环、配网与局域网发现 |
+| [docs/api.md](docs/api.md) | HTTP 接口索引、局域网发现、curl 示例 |
+| [docs/ble.md](docs/ble.md) | 蓝牙模式 GATT 服务、命令协议与错误码 |
 | [docs/development.md](docs/development.md) | 构建、调试、发版与常见问题 |
+| [docs/app.md](docs/app.md) | 安卓 App 说明（HTTP API 兼容） |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
 | [SECURITY.md](SECURITY.md) | 安全模型与漏洞报告 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献流程 |
 
 ## 已知限制
 
-- **仅支持 2.4 GHz WiFi**（ESP32-C3 硬件限制）。
-- **无鉴权**：网页与 HTTP 接口均为明文、无登录，OTA 无密码。只应部署在可信局域网，
-  不要做端口映射到公网。
-- **BLE 配网暂未启用**：开发中遇到问题，本期没带上，只能先用 AP 热点配网；已有 WiFi
-  凭据时设备直接连入局域网。后续版本会恢复 BLE 配网。
-- **微信小程序已不可用**：未在期限内完成微信认证，正式版无法使用；手机端请用安卓
-  App（[docs/app.md](docs/app.md)）。
-- **转速固定**：固件只输出方向电平，不输出 PWM，转速约 3 转/分钟由电机与减速比决定，
-  无法在软件里调速。
-- 单线程 `WebServer` 与动画共用主循环，SSE 长连接多、灯珠数量大时建议降低刷新频率。
-- 内嵌前端是 `WebRouter.cpp` 里的单文件 HTML（约 126 KB），改动后需重新编译固件。
-- 固件约占 App 分区 58%（`min_spiffs`，槽位 1966 KB，固件约 1120 KB），继续加字库或
-  图片前先看余量。
+- **仅支持 2.4 GHz WiFi**（ESP32-C3 硬件限制）；部分需门户认证／OWE／客户端隔离
+  的校园/企业网络可能无法接入或发现设备，建议家用 2.4 GHz 路由。
+- **无鉴权**：设备 HTTP、UDP 发现与 BLE 通道均无登录/加密，只应部署在可信局域网，
+  不要做端口映射到公网；本机面板只监听 `127.0.0.1`。
+- **两种远程模式互斥**：切换需重启并清除 WiFi 凭据；蓝牙模式下无 WiFi 配网入口。
+- **转速固定**：固件只输出方向电平，约 3 转/分钟由电机与减速比决定，软件不可调速。
+- 单线程主循环：WiFi 扫描会阻塞约数秒；多客户端高频操作会互相排队。
+- 固件约占 App 分区 64.0%（`min_spiffs`），加字库或协议功能前先看余量。
 
 ## 路线图
 
-- [ ] **恢复 BLE 配网**：把开发中卡住的 BLE 方案修完再放回来
-- [ ] **参数化外壳**：输入手办长宽高，自动生成对应尺寸的展示盒模型
+- [x] BLE 控制（GATT 命令 / 状态 / 事件）
+- [x] 移除内嵌 HTML / SSE / OTA 页面，仅保留 JSON API 与本机控制面板
+- [x] 首次开机远程模式菜单，蓝牙 / WiFi 模式完全解耦
+- [x] 本机面板多通道扫描与局域网控制（UDP 8766 发现）
+- [ ] 参数化外壳：输入手办长宽高，自动生成对应尺寸的展示盒模型
 - [ ] 底座转速可调（改用带使能端的 H 桥，固件输出 PWM）
-- [ ] Web 控制面口令与 OTA 密码（见 [SECURITY.md](SECURITY.md)）
-- [ ] 配网完成后自动关闭 AP 热点
-- [ ] 补充单元测试与内嵌前端的独立资源化
+- [ ] 设备/面板配对与鉴权（见 [SECURITY.md](SECURITY.md)）
+- [ ] 补充单元测试；BLE 与 WiFi 扫描改异步，减少主循环阻塞
 
 ## 贡献
 
@@ -213,9 +221,8 @@ App 版本、SHA-256 校验与重新打包方法见 [docs/app.md](docs/app.md)�
 
 - [Adafruit NeoPixel](https://github.com/adafruit/Adafruit_NeoPixel) — LGPL-3.0
 - [U8g2](https://github.com/olikraus/u8g2) — BSD-2-Clause
+- [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) — Apache-2.0
 - [Arduino core for ESP32](https://github.com/espressif/arduino-esp32) — LGPL-2.1
-- 手机客户端（App / 小程序）基于 [uni-app](https://uniapp.dcloud.net.cn/)（Apache-2.0）
-  与 Vue 3（MIT）模板
 
 ## 致谢
 
