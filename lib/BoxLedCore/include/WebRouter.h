@@ -5,34 +5,44 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
-#include <HTTPUpdateServer.h>
 #include <Preferences.h>
 #include <DNSServer.h>
 #include <ESPmDNS.h>
+#include <WiFiUdp.h>
 #include <time.h>
 #include "HalLed.h"
 #include "Effects.h"
 
+enum ConnMode : uint8_t {
+  CONN_MODE_BLE = 0,   // 蓝牙模式：仅启用 BLE 远程控制，不初始化 WiFi / HTTP / UDP
+  CONN_MODE_WIFI = 1   // WiFi 模式：仅启用 WiFi（AP 配网 + STA 局域网 HTTP），不启用 BLE
+};
+
 class WebRouter {
  public:
   /**
-   * @brief 构造 Web 路由与配网控制器。
-   * @param led HalLed& 灯光硬件控制对象。
-   * @param effects Effects& 动效控制对象。
-   * @return 无。
-   * @note 仅保存引用，需调用 begin() 启动服务。
-   * @throws 无异常抛出。
+   * @brief 构造 HTTP API 路由与配网控制器。
    */
   WebRouter(HalLed& led, Effects& effects);
   /**
-   * @brief 启动 Web 服务与配网流程。
+   * @brief 按已保存的远程模式启动：蓝牙模式不初始化 WiFi；WiFi 模式不启用 BLE。
    * @param apNameBase const char* AP 名称前缀。
    * @param apPwd const char* AP 密码，空字符串表示无密码。
-   * @return 无。
-   * @note 会初始化 WiFi、WebServer 与 OTA 服务。
-   * @throws 无异常抛出。
+   * @note 首次开机尚未选择模式时既不初始化 WiFi 也不启动 WebServer。
    */
   void begin(const char* apNameBase, const char* apPwd);
+  /** @brief 是否已选择远程模式（NVS 中存在 mode 键）。 */
+  bool hasConnMode() const;
+  /** @brief 当前远程模式（CONN_MODE_BLE / CONN_MODE_WIFI）。 */
+  uint8_t connMode() const;
+  /** @brief 当前是否为 WiFi 模式（已选择且 mode == CONN_MODE_WIFI）。 */
+  bool isWifiMode() const;
+  /** @brief 远程模式名称 "ble" / "wifi"。 */
+  const char* connModeName() const;
+  /** @brief 保存远程模式（NVS），不立即生效，通常随后重启。 */
+  bool setConnMode(uint8_t mode);
+  /** @brief 保存远程模式并按需清空 WiFi 凭据后重启，用于首次选择或切换模式。 */
+  void switchConnMode(uint8_t mode, bool clearWifi);
   /**
    * @brief 处理 Web 请求与后台状态更新。
    * @return 无。
@@ -104,13 +114,38 @@ class WebRouter {
    * @throws 无异常抛出。
    */
   bool applyScene(uint8_t slot);
+  /**
+   * @brief 获取当前状态 JSON 快照（与 /api/status 相同）。
+   * @return String JSON 字符串。
+   * @note 供 BLE 等其他控制通道复用，避免重复拼装状态格式。
+   * @throws 无异常抛出。
+   */
+  String stateJson() const;
+  /** @brief 当前 WiFi 配网进程状态 JSON（与 /api/wifi/status 相同）。 */
+  String wifiStatusJson() const;
+  /**
+   * @brief 扫描附近 2.4 GHz WiFi 并返回 JSON。
+   * @param maxItems 0 表示返回全部；非 0 时按信号强度取前 N 个（最多 8 个，供 BLE 短特征使用）。
+   */
+  String wifiScanJson(uint8_t maxItems = 0);
+  /**
+   * @brief 保存 WiFi 凭据并发起 STA 连接（期间开启 AP 热点兜底）。
+   * @param ssid 1–32 字节；pwd 0–64 字节。
+   * @return 参数合法并已发起连接返回 true。
+   */
+  bool wifiConfigure(const String& ssid, const String& pwd);
+  /** @brief 清除已保存 WiFi 凭据并回到 AP 配网模式。 */
+  void wifiForget();
  private:
   HalLed& _led;
   Effects& _effects;
   WebServer _server;
-  HTTPUpdateServer _otaServer;
   Preferences _prefs;
   DNSServer _dns;
+  WiFiUDP _udp;
+  bool _udpStarted = false;
+  uint8_t _connMode = CONN_MODE_BLE;
+  bool _hasConnMode = false;
   bool _provisioning = true;
   String _apSsid;
   bool _staConnecting = false;
@@ -122,31 +157,17 @@ class WebRouter {
   int _staLastFailCode = 0;
   bool _timeSyncPending = false;
   bool _timeSynced = false;
+  bool _ntpStarted = false;
+  uint32_t _ntpStartMs = 0;
   bool _mdnsStarted = false;
   bool _dnsRunning = false;
-  WiFiClient _eventsClient;
-  bool _eventsConnected = false;
-  uint32_t _eventsLastSendMs = 0;
-  uint32_t _eventsLastPingMs = 0;
-  String _eventsLastJson;
   const uint16_t _lightMinIntervalMs = 16;
   uint32_t _lastLightUpdateMs = 0;
   String _lastLightResponse;
-  /**
-   * @brief 同步一次网络时间。
-   * @param timeoutMs uint32_t 超时时间（毫秒）。
-   * @return bool 成功返回 true，超时返回 false。
-   * @note 仅用于首次时间同步。
-   * @throws 无异常抛出。
-   */
-  bool syncTimeOnce(uint32_t timeoutMs);
-  /**
-   * @brief 处理根页面请求。
-   * @return 无。
-   * @note 返回控制页面 HTML。
-   * @throws 无异常抛出。
-   */
-  void handleRoot();
+  void handleUdpDiscovery();
+  void startUdpDiscovery();
+  void stopUdpDiscovery();
+  String buildDiscoveryReply() const;
   /**
    * @brief 处理 WiFi 状态查询接口。
    * @return 无。
@@ -176,6 +197,7 @@ class WebRouter {
    * @throws 无异常抛出。
    */
   void handleApiStatus();
+  void handleApiDiag();
   /**
    * @brief 处理灯光基础参数设置接口。
    * @return 无。
@@ -199,34 +221,6 @@ class WebRouter {
    * @throws 无异常抛出。
    */
   void handleApiPower();
-  /**
-   * @brief 处理事件流推送接口。
-   * @return 无。
-   * @note 用于 SSE 或长连接推送。
-   * @throws 无异常抛出。
-   */
-  void handleEvents();
-  /**
-   * @brief 处理手动像素控制页面请求。
-   * @return 无。
-   * @note 返回手动控制页面内容。
-   * @throws 无异常抛出。
-   */
-  void handleManual();
-  /**
-   * @brief 处理像素状态查询接口。
-   * @return 无。
-   * @note 返回像素缓存 JSON。
-   * @throws 无异常抛出。
-   */
-  void handlePixelsState();
-  /**
-   * @brief 处理单像素设置接口。
-   * @return 无。
-   * @note 从请求参数读取像素信息。
-   * @throws 无异常抛出。
-   */
-  void handlePixel();
   /**
    * @brief 处理保存场景的接口。
    * @return 无。
@@ -283,5 +277,5 @@ class WebRouter {
    * @note 需要先通过 updateLightFromArgs 完成基础同步。
    * @throws 无异常抛出。
    */
-  void applyEffectFromArgs();
+  bool applyEffectFromArgs();
 };

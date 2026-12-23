@@ -7,19 +7,19 @@ StateManager& StateManager::instance() {
   if (!gSM) gSM = new StateManager();
   return *gSM;
 }
-#
+
 StateManager::StateManager() {}
 void StateManager::begin() {
   _prefs.begin("sysstate", false);
   load();
 }
-#
+
 const SystemState& StateManager::get() const { return _s; }
 void StateManager::markDirty() {
   _dirty = true;
   _lastChangeMs = millis();
 }
-#
+
 void StateManager::loop(uint32_t nowMs) {
   if (_dirty && (nowMs - _lastChangeMs) >= _saveDelayMs) {
     save();
@@ -160,6 +160,9 @@ void StateManager::setSoftOff(bool off, bool doPublish) {
   _s.softOff = off;
   markDirty();
   if (doPublish) this->publish(TOPIC_CONFIG_CHANGE);
+}
+void StateManager::setBleConnected(bool connected) {
+  _s.bleConnected = connected;
 }
 
 void StateManager::setTurntableMode(uint8_t mode, bool doPublish) {

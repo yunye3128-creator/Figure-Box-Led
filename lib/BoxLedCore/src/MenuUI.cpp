@@ -17,7 +17,11 @@ static const char STR_FAN_ZHUAN[] = "反转";
 static const char STR_TING_ZHI[] = "停止";
 static const char STR_LIANG_PING_SHI_JIAN[] = "息屏时间";
 static const char STR_IP_DI_ZHI[] = "IP地址";
-static const char STR_CHONG_XIN_PEI_WANG[] = "重新配网";
+static const char STR_CHONG_XIN_PEI_WANG[] = "连接方式";
+static const char STR_BLE_LINK[] = "蓝牙模式";
+static const char STR_WIFI_MODE[] = "WiFi 模式";
+static const char STR_CONN_FIRST[] = "首次开机 选择连接方式";
+static const char STR_CONN_REPROV[] = "重新选择连接方式";
 static const char STR_CHANG_JING_YU_SHE[] = "场景预设";
 static const char STR_YING_YONG_1[] = "应用1";
 static const char STR_BAO_CUN_1[] = "保存1";
@@ -125,7 +129,11 @@ void MenuUI::begin() {
   strncpy(_lastStaIp, s.staIp, sizeof(_lastStaIp) - 1);
   _lastStaIp[sizeof(_lastStaIp) - 1] = 0;
   _wifiStatusUntilMs = 0;
-  
+  _provOverlayDismissed = false;
+  _provOverlayUntilMs = s.provisioning ? (millis() + 8000UL) : 0;
+  _modeFirstBoot = !_web.hasConnMode();
+  _modeSelect = _modeFirstBoot;
+  _modeSel = 0;
   _dirty = true;
   _asleep = false;
   _display.setPowerSave(false);
@@ -158,8 +166,7 @@ void MenuUI::update(uint32_t nowMs) {
     }
   }
   
-  bool disableInput = _web.isProvisioning() && _mode == MODE_BROWSE && _depth == 1;
-  if (disableInput && !_softOff) {
+  if (_modeSelect) {
     _lastInteractionMs = nowMs;
     if (_asleep) {
       _asleep = false;
@@ -167,15 +174,18 @@ void MenuUI::update(uint32_t nowMs) {
       _dirty = true;
     }
   }
-  if (disableInput) {
-    _powerPressHandled = false;
-  } else {
-    bool ignoreInputActions = _asleep && !softOffNow;
+  if (!_provOverlayDismissed && _web.isProvisioning() && !_modeSelect &&
+      nowMs >= _provOverlayUntilMs) {
+    _provOverlayDismissed = true;
+    _dirty = true;
+  }
+  {
+    bool ignoreInputActions = _asleep && !softOffNow && !_modeSelect;
     uint32_t okDur = _input.getOkPressDuration(nowMs);
     bool okPressed = _input.isOkPressed();
     if (!ignoreInputActions) {
       if (okPressed) {
-        if (!_powerPressHandled) {
+        if (!_powerPressHandled && !_modeSelect) {
           if (softOffNow) {
             if (okDur >= 3000U) {
               StateManager::instance().setSoftOff(false);
@@ -196,6 +206,10 @@ void MenuUI::update(uint32_t nowMs) {
     }
 
     InputEvent evt = _input.getEvent();
+    if (provisioningOverlayActive(nowMs) && (okPressed || evt != EVT_NONE)) {
+      _provOverlayDismissed = true;
+      _dirty = true;
+    }
     if (ignoreInputActions) {
       if (okPressed || evt != EVT_NONE) wakeIfNeeded(nowMs);
       while (evt != EVT_NONE) evt = _input.getEvent();
@@ -211,7 +225,7 @@ void MenuUI::update(uint32_t nowMs) {
     }
   }
 
-  if (_screenTimeoutSec != 255 && !disableInput) {
+  if (_screenTimeoutSec != 255 && !_modeSelect) {
     uint32_t toMs = (uint32_t)_screenTimeoutSec * 1000U;
     if (!_asleep && toMs > 0 && (nowMs - _lastInteractionMs) >= toMs) {
       _asleep = true;
@@ -274,7 +288,14 @@ void MenuUI::update(uint32_t nowMs) {
     if (bh != _lastBreatheHalfMs) { _lastBreatheHalfMs = bh; changed = true; }
     if (st != _lastScreenTimeoutSec) { _lastScreenTimeoutSec = st; _screenTimeoutSec = st; changed = true; }
     if (sm != _lastScreenSaverMode) { _lastScreenSaverMode = sm; _screenSaverMode = sm; changed = true; }
-    if (prov != _lastProvisioning) { _lastProvisioning = prov; changed = true; }
+    if (prov != _lastProvisioning) {
+      _lastProvisioning = prov;
+      if (prov) {
+        _provOverlayDismissed = false;
+        _provOverlayUntilMs = nowMs + 8000UL;
+      }
+      changed = true;
+    }
     if (sta != _lastStaConnected) { _lastStaConnected = sta; changed = true; }
     if (staConn != _lastStaConnecting) { _lastStaConnecting = staConn; changed = true; }
     if (staFailed != _lastStaFailed) {
@@ -338,6 +359,11 @@ void MenuUI::wakeIfNeeded(uint32_t nowMs) {
 
 void MenuUI::onLeft() {
   wakeIfNeeded(millis());
+  if (_modeSelect) {
+    _modeSel = (uint8_t)((_modeSel + 1) & 1);
+    _dirty = true;
+    return;
+  }
   if (_mode == MODE_ADJUST) adjustStep(-1);
   else navigate(-1);
   _dirty = true;
@@ -345,12 +371,22 @@ void MenuUI::onLeft() {
 
 void MenuUI::onRight() {
   wakeIfNeeded(millis());
+  if (_modeSelect) {
+    _modeSel = (uint8_t)((_modeSel + 1) & 1);
+    _dirty = true;
+    return;
+  }
   if (_mode == MODE_ADJUST) adjustStep(1);
   else navigate(1);
   _dirty = true;
 }
 
 void MenuUI::onOkShort() {
+  if (_modeSelect) {
+    wakeIfNeeded(millis());
+    confirmModeSelect();
+    return;
+  }
   if (StateManager::instance().get().softOff) return;
   if (_powerPressHandled) return;
   wakeIfNeeded(millis());
@@ -367,6 +403,13 @@ void MenuUI::onOkShort() {
 }
 
 void MenuUI::onOkLong() {
+  if (_modeSelect) {
+    if (!_modeFirstBoot) {
+      _modeSelect = false;
+      _dirty = true;
+    }
+    return;
+  }
   if (StateManager::instance().get().softOff) return;
   if (_powerPressHandled) return;
   wakeIfNeeded(millis());
@@ -458,14 +501,11 @@ void MenuUI::applyEnterAction(Action a) {
     _effects.setSolidCycleEnabled(false);
     _effects.setEffect(EFFECT_SOLID);
   } else if (a == ACT_WIFI_REPROVISION) {
-    _web.reprovision();
-    _mode = MODE_BROWSE;
-    _adjustAction = ACT_NONE;
-    _adjustTitle = nullptr;
-    _adjustDepth = 0;
-    _depth = 1;
-    _stack[0] = _rootId;
-    _sel[0] = 0;
+    _modeSelect = true;
+    _modeFirstBoot = false;
+    _modeSel = (_web.connMode() == CONN_MODE_WIFI) ? 1 : 0;
+    _asleep = false;
+    _display.setPowerSave(false);
     _dirty = true;
   } else if (a == ACT_SCENE_APPLY_1) {
     _web.applyScene(1);
@@ -601,9 +641,33 @@ void MenuUI::adjustStep(int delta) {
   setAdjustValue(_adjustAction, v);
 }
 
+bool MenuUI::provisioningOverlayActive(uint32_t nowMs) const {
+  return _web.isWifiMode() && _web.isProvisioning() && !_provOverlayDismissed && !_modeSelect &&
+         nowMs < _provOverlayUntilMs;
+}
+
+void MenuUI::confirmModeSelect() {
+  uint8_t mode = _modeSel ? CONN_MODE_WIFI : CONN_MODE_BLE;
+  _web.switchConnMode(mode, !_modeFirstBoot);
+  _dirty = true;
+}
+
+void MenuUI::renderModeSelect() {
+  _display.setFont(HalDisplay::FONT_SMALL);
+  const char* hint = _modeFirstBoot ? STR_CONN_FIRST : STR_CONN_REPROV;
+  int w = _display.getUTF8Width(hint);
+  int x = (128 - w) / 2;
+  if (x < 0) x = 0;
+  _display.drawUTF8((uint8_t)x, 8, hint);
+  _display.setFont(HalDisplay::FONT_LARGE);
+  drawCentered16(_modeSel ? STR_WIFI_MODE : STR_BLE_LINK, 28);
+  drawTriangles();
+}
+
 void MenuUI::render(uint32_t nowMs) {
   _display.clear();
-  if (_web.isProvisioning() && _mode == MODE_BROWSE && _depth == 1) renderProvisioning(nowMs);
+  if (_modeSelect) renderModeSelect();
+  else if (provisioningOverlayActive(nowMs) && _mode == MODE_BROWSE && _depth == 1) renderProvisioning(nowMs);
   else if (_mode == MODE_ADJUST) renderAdjust();
   else { if (_depth == 1) renderHome(nowMs); else renderMenu(currentMenuId()); }
   _display.display();
@@ -779,7 +843,11 @@ void MenuUI::renderMenu(uint8_t menuId) {
 
   if (menu.childCount == 0 && menu.action == ACT_INFO_STA_IP) {
     char ip[24];
-    if (_web.isStaConnected()) _web.getStaIp(ip, sizeof(ip));
+    if (!_web.isWifiMode()) {
+      // 蓝牙模式不启用 WiFi，没有 IP；显示当前远程模式。
+      strncpy(ip, "蓝牙模式", sizeof(ip));
+    } else if (_web.isStaConnected()) _web.getStaIp(ip, sizeof(ip));
+    else if (_web.isProvisioning()) _web.getApIp(ip, sizeof(ip));
     else strncpy(ip, "未连接", sizeof(ip));
     ip[sizeof(ip) - 1] = 0;
     _display.setFont(HalDisplay::FONT_SMALL);

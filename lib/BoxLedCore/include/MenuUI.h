@@ -131,6 +131,11 @@ class MenuUI {
   int _lastStaFailCode = 0;
   char _lastStaIp[24]{0};
   uint32_t _wifiStatusUntilMs = 0;
+  bool _modeSelect = false;
+  bool _modeFirstBoot = false;
+  uint8_t _modeSel = 0;
+  uint32_t _provOverlayUntilMs = 0;
+  bool _provOverlayDismissed = false;
 
   /**
    * @brief 处理左键触发的导航或调整操作。
@@ -270,6 +275,9 @@ class MenuUI {
    * @throws 无异常抛出。
    */
   void renderProvisioning(uint32_t nowMs);
+  void renderModeSelect();
+  void confirmModeSelect();
+  bool provisioningOverlayActive(uint32_t nowMs) const;
 
   /**
    * @brief 以大字体居中绘制 UTF-8 字符串。

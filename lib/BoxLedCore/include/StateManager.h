@@ -43,6 +43,7 @@ struct SystemState {
   uint8_t screenTimeoutSec = 60;
   uint8_t screenSaverMode = 2;
   bool softOff = false;
+  bool bleConnected = false;
   uint8_t turntableMode = TURNTABLE_STOP;
 };
 typedef void (*EventCallback)(Topic topic, const SystemState& s, void* ctx);
@@ -195,6 +196,14 @@ public:
    * @throws 无异常抛出。
    */
   void setSoftOff(bool off, bool doPublish = true);
+  /**
+   * @brief 设置 BLE 连接状态（仅运行时字段，不触发事件或持久化）。
+   * @param connected bool true 表示已连接。
+   * @return 无。
+   * @note 供 BLE 控制模块在连接/断开时同步，网页状态接口会显示该字段。
+   * @throws 无异常抛出。
+   */
+  void setBleConnected(bool connected);
   void setTurntableMode(uint8_t mode, bool doPublish = true);
   /**
    * @brief 订阅系统状态变更事件。

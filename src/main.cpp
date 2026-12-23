@@ -9,6 +9,8 @@
 #include "WebRouter.h"
 #include "MenuUI.h"
 #include "HalTurntable.h"
+#include "BleControl.h"
+#include "Diag.h"
 #include <Arduino.h>
 
 const uint8_t WS_PIN = 0;
@@ -24,10 +26,12 @@ const uint8_t TT_PIN_B = 21;
 HalLed led(NUM_PIXELS, WS_PIN, WARM_PIN, COOL_PIN);
 Effects effects(led);
 WebRouter web(led, effects);
+BleControl ble(led, effects, web);
 HalInput input(BTN_LEFT_PIN, BTN_RIGHT_PIN, BTN_OK_PIN);
 HalDisplay display;
 MenuUI menu(led, input, display, effects, web);
 HalTurntable turntable(TT_PIN_A, TT_PIN_B);
+static bool gBleEnabled = false;
 
 static void applySystemStateToHardware(const SystemState& s) {
   led.setCCT(s.kelvin, s.cctBrightness);
@@ -65,12 +69,28 @@ void setup() {
   sm.setSolidCycleMs(effects.getSolidCycleMs(), false);
   sm.setEffectMode(effects.getEffect(), true);
   menu.begin();
+  gBleEnabled = web.hasConnMode() && web.connMode() == CONN_MODE_BLE;
+  if (gBleEnabled) ble.begin("ShowBox");
 }
 
 void loop() {
+  Diag& diag = Diag::instance();
+  uint32_t loopStartUs = micros();
+
+  uint32_t t0 = micros();
+  if (gBleEnabled) ble.handle();
   web.handle();
+  uint32_t t1 = micros();
   effects.update(millis());
+  uint32_t t2 = micros();
   menu.update(millis());
+  uint32_t t3 = micros();
   StateManager::instance().loop(millis());
+  uint32_t loopEndUs = micros();
+
+  diag.recordStage(Diag::STAGE_WEB, t1 - t0);
+  diag.recordStage(Diag::STAGE_EFFECTS, t2 - t1);
+  diag.recordStage(Diag::STAGE_MENU, t3 - t2);
+  diag.recordLoop(loopStartUs, loopEndUs - loopStartUs);
 }
 #endif

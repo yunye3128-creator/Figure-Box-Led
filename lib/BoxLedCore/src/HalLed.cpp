@@ -2,6 +2,7 @@
 // Copyright (c) 2026 li303
 
 #include "HalLed.h"
+#include "Diag.h"
 
 HalLed::HalLed(uint16_t numPixels, uint8_t wsPin, uint8_t warmPin, uint8_t coolPin)
   : _strip(numPixels, wsPin, NEO_GRB + NEO_KHZ800),
@@ -36,12 +37,11 @@ void HalLed::fillScreen(uint8_t r, uint8_t g, uint8_t b) {
 
 void HalLed::show() {
   if (_rgbEnabled) {
+    uint32_t startUs = micros();
     _strip.show();
+    Diag::instance().recordShow(startUs, micros() - startUs);
   } else {
-    // If disabled, we might want to clear, but usually we just don't show new data 
-    // or we show black. The original LedMatrix clear() and show() on disable.
-    // Here we assume logic layer handles clearing if needed, or we clear on disable.
-    // Original code: setEnabled(false) -> clear(), show().
+    // Disabled: skip output; Effects keeps the buffer cleared.
   }
 }
 
@@ -62,6 +62,7 @@ void HalLed::setEnabled(bool en) {
   if (!_rgbEnabled) {
     _strip.clear();
     _strip.show();
+    Diag::instance().markShowIdle();
   }
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "BoxLedCore",
-  "version": "2.0.0",
-  "description": "ESP32-C3 旋转底座手办盒核心库：双色温 CCT 补光、WS2812 动效、转盘方向控制、Web/SSE 控制、OLED 菜单与状态持久化。",
+  "version": "2.2.0",
+  "description": "ESP32-C3 旋转底座手办盒核心库：双色温 CCT 补光、WS2812 动效、转盘方向控制、蓝牙模式/WiFi 模式解耦远程控制、OLED 菜单与状态持久化。",
   "keywords": [
     "esp32",
     "esp32-c3",
